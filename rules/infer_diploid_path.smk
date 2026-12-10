@@ -282,20 +282,18 @@ rule margin_phase:
         mem_mb= 60*1024
     params:
         prefix = "c8_diploid_path_infer/sample_assembly/{sample}/{sample}.margin",
-        phase_json = f"{PIGA_DIR}/scripts/infer_diploid_path/margin.phase_sv.json",
-        margin_sif = f"{PIGA_DIR}/scripts/call_lr_snv/margin_2.3.1.sif",
-        margin_bin = "/home/margin-2.3.1/build/margin"
+        phase_json = f"{PIGA_DIR}/scripts/infer_diploid_path/margin.phase_sv.json"
     shell:
         """
         if [ ! -s {params.phase_json} ]; then
             echo "ERROR: Margin phase parameter file not found: {params.phase_json}" >&2
             exit 1
         fi
-        singularity exec \
-            --bind "$PWD:$PWD" \
-            --bind "{PIGA_DIR}:{PIGA_DIR}" \
-            {params.margin_sif} \
-            {params.margin_bin} phase \
+        if [ -z "$CONDA_PREFIX" ] || [ ! -x "$CONDA_PREFIX/bin/margin" ]; then
+            echo "ERROR: SV-compatible margin not found at $CONDA_PREFIX/bin/margin. Build it with PIGA/build.sh in the piga environment." >&2
+            exit 127
+        fi
+        "$CONDA_PREFIX/bin/margin" phase \
             {input.ont_bam} \
             {input.merge_ref_fasta} \
             {input.genotype_final_vcf} \

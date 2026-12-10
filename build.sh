@@ -32,6 +32,18 @@ export CPLUS_INCLUDE_PATH=$CONDA_PREFIX/include
 # Build Margin
 git clone https://github.com/UCSC-nanopore-cgl/margin.git --recursive
 cd margin
+# HTSlib's configure script may lack these auxiliary files in the checked-out
+# submodule. Reuse the copies shipped by automake on the build host.
+for aux_file in config.guess config.sub; do
+    if [ ! -f "externalTools/htslib/${aux_file}" ]; then
+        aux_source=$(find /usr/share -type f -name "${aux_file}" -print -quit 2>/dev/null)
+        if [ -z "${aux_source}" ]; then
+            echo "ERROR: ${aux_file} not found under /usr/share; install automake or provide the file for externalTools/htslib." >&2
+            exit 1
+        fi
+        cp "${aux_source}" "externalTools/htslib/${aux_file}"
+    fi
+done
 export LDFLAGS="-L$CONDA_PREFIX/lib -ldeflate"
 cmake .
 make -j ${thread}
