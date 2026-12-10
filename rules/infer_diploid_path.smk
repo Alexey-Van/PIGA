@@ -280,22 +280,25 @@ rule margin_phase:
     threads: 8
     resources:
         mem_mb= 60*1024
-    singularity:
-        f"{PIGA_DIR}/scripts/call_lr_snv/pepper_deepvariant_gpu.sif"
     params:
-        prefix = "c8_diploid_path_infer/sample_assembly/{sample}/{sample}.margin"
+        prefix = "c8_diploid_path_infer/sample_assembly/{sample}/{sample}.margin",
+        phase_json = f"{PIGA_DIR}/scripts/infer_diploid_path/margin.phase_sv.json",
+        pepper_sif = f"{PIGA_DIR}/scripts/call_lr_snv/pepper_deepvariant_gpu.sif"
     shell:
         """
-        phase_json=$(find /opt/margin_dir -type f -name 'allParams.phase_vcf.ont.sv.json' -print -quit)
-        if [ -z "$phase_json" ]; then
-            echo "ERROR: allParams.phase_vcf.ont.sv.json not found inside the PEPPER-Margin-DeepVariant container." >&2
+        if [ ! -s {params.phase_json} ]; then
+            echo "ERROR: Margin phase parameter file not found: {params.phase_json}" >&2
             exit 1
         fi
-        margin phase \
+        singularity exec \
+            --bind "$PWD:$PWD" \
+            --bind "{PIGA_DIR}:{PIGA_DIR}" \
+            {params.pepper_sif} \
+            margin phase \
             {input.ont_bam} \
             {input.merge_ref_fasta} \
             {input.genotype_final_vcf} \
-            "$phase_json" \
+            {params.phase_json} \
             -M -t {threads} \
             -o {params.prefix} \
         
