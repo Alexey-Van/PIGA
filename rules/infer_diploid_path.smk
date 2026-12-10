@@ -261,7 +261,7 @@ rule whatshap_phase_ont:
         mem_mb= 60*1024
     shell:
         """
-        whatshap phase -t {threads} \
+        whatshap phase --threads {threads} \
             --ignore-read-groups \
             --reference {input.merge_ref_fasta} \
             --output {output.whatshap_vcf} \
@@ -285,7 +285,15 @@ rule margin_phase:
         phase_json = f"{PIGA_DIR}/scripts/infer_diploid_path/margin.phase_sv.json"
     shell:
         """
-        margin phase \
+        if [ -x "$CONDA_PREFIX/bin/margin" ]; then \
+            MARGIN_BIN="$CONDA_PREFIX/bin/margin"; \
+        elif command -v margin >/dev/null 2>&1; then \
+            MARGIN_BIN="$(command -v margin)"; \
+        else \
+            echo "ERROR: margin executable not found. Run PIGA/build.sh with the piga Conda environment activated, then resubmit." >&2; \
+            exit 127; \
+        fi
+        "$MARGIN_BIN" phase \
             {input.ont_bam} \
             {input.merge_ref_fasta} \
             {input.genotype_final_vcf} \
