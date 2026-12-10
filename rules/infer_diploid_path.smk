@@ -283,15 +283,19 @@ rule margin_phase:
     singularity:
         f"{PIGA_DIR}/scripts/call_lr_snv/pepper_deepvariant_gpu.sif"
     params:
-        prefix = "c8_diploid_path_infer/sample_assembly/{sample}/{sample}.margin",
-        phase_json = "/opt/margin_dir/params/phase/allParams.phase_vcf.ont.sv.json"
+        prefix = "c8_diploid_path_infer/sample_assembly/{sample}/{sample}.margin"
     shell:
         """
+        phase_json=$(find /opt/margin_dir -type f -name 'allParams.phase_vcf.ont.sv.json' -print -quit)
+        if [ -z "$phase_json" ]; then
+            echo "ERROR: allParams.phase_vcf.ont.sv.json not found inside the PEPPER-Margin-DeepVariant container." >&2
+            exit 1
+        fi
         margin phase \
             {input.ont_bam} \
             {input.merge_ref_fasta} \
             {input.genotype_final_vcf} \
-            {params.phase_json} \
+            "$phase_json" \
             -M -t {threads} \
             -o {params.prefix} \
         
