@@ -261,7 +261,7 @@ rule whatshap_phase_ont:
         mem_mb= 60*1024
     shell:
         """
-        whatshap phase --threads {threads} \
+        whatshap phase \
             --ignore-read-groups \
             --reference {input.merge_ref_fasta} \
             --output {output.whatshap_vcf} \
@@ -283,7 +283,8 @@ rule margin_phase:
     params:
         prefix = "c8_diploid_path_infer/sample_assembly/{sample}/{sample}.margin",
         phase_json = f"{PIGA_DIR}/scripts/infer_diploid_path/margin.phase_sv.json",
-        pepper_sif = f"{PIGA_DIR}/scripts/call_lr_snv/pepper_deepvariant_gpu.sif"
+        margin_sif = f"{PIGA_DIR}/scripts/call_lr_snv/margin_2.3.1.sif",
+        margin_bin = "/home/margin-2.3.1/build/margin"
     shell:
         """
         if [ ! -s {params.phase_json} ]; then
@@ -293,8 +294,8 @@ rule margin_phase:
         singularity exec \
             --bind "$PWD:$PWD" \
             --bind "{PIGA_DIR}:{PIGA_DIR}" \
-            {params.pepper_sif} \
-            margin phase \
+            {params.margin_sif} \
+            {params.margin_bin} phase \
             {input.ont_bam} \
             {input.merge_ref_fasta} \
             {input.genotype_final_vcf} \
